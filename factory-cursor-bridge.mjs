@@ -5,13 +5,35 @@ import { readFileSync, watchFile } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { randomUUID } from "node:crypto";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
 
-const PORT = parseInt(process.env.FACTORY_CURSOR_PORT || "8316", 10);
-const HOST = process.env.FACTORY_CURSOR_HOST || "127.0.0.1";
-const CONFIG_PATH =
-  process.env.FACTORY_CONFIG || `${process.env.HOME}/.factory/config.json`;
+function parseCliArgs(argv) {
+  const args = { config: null, port: null, host: null, token: null };
+  for (let i = 2; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--config" && argv[i + 1]) args.config = argv[++i];
+    else if (arg === "--port" && argv[i + 1]) args.port = argv[++i];
+    else if (arg === "--host" && argv[i + 1]) args.host = argv[++i];
+    else if (arg === "--token" && argv[i + 1]) args.token = argv[++i];
+  }
+  return args;
+}
+
+const cli = parseCliArgs(process.argv);
+
+const PORT = parseInt(
+  cli.port || process.env.FACTORY_CURSOR_PORT || "8316",
+  10
+);
+const HOST = cli.host || process.env.FACTORY_CURSOR_HOST || "127.0.0.1";
+const CONFIG_PATH = resolve(
+  cli.config ||
+    process.env.FACTORY_CONFIG ||
+    `${homedir()}/.factory/config.json`
+);
 const MODEL_PREFIX = "fx-";
-const BEARER_TOKEN = process.env.BEARER_TOKEN || "change-me";
+const BEARER_TOKEN = cli.token || process.env.BEARER_TOKEN || "change-me";
 
 // Old prefix mappings for backward compatibility with existing Cursor configs
 // Maps prefix to base_url patterns (multiple patterns per prefix supported)
